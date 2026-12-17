@@ -1,0 +1,38 @@
+name: Class 10 books campaign December 2026
+
+on:
+  schedule:
+    # 17–19 December, 5 pm / 7 pm / 9 pm IST (UTC+05:30).
+    - cron: "30 11,13,15 17-19 12 *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: class10-books-campaign-20261217
+  cancel-in-progress: false
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check campaign year and date
+        id: campaign
+        run: |
+          case "$(date -u +%F)" in
+            2026-12-17|2026-12-18|2026-12-19) echo "active=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "active=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - uses: actions/checkout@v4
+        if: steps.campaign.outputs.active == 'true'
+      - uses: actions/setup-python@v5
+        if: steps.campaign.outputs.active == 'true'
+        with:
+          python-version: "3.12"
+      - name: Publish campaign image
+        if: steps.campaign.outputs.active == 'true'
+        env:
+          META_ACCESS_TOKEN: ${{ secrets.META_ACCESS_TOKEN }}
+          IG_BUSINESS_ACCOUNT_ID: ${{ secrets.IG_BUSINESS_ACCOUNT_ID }}
+        run: python scripts/post_class10_campaign.py
